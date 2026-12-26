@@ -3,13 +3,40 @@ PTT 八卦版問答-正面-中文語料
 
 在zake7749的Gossiping-Chinese-Corpus資料上，抽出其中所有正面情緒的對話語料 [https://github.com/zake7749/Gossiping-Chinese-Corpus](https://github.com/zake7749/Gossiping-Chinese-Corpus)
 
+## 先確認筆數
+
+使用 Python 3.8 以上版本，只需標準函式庫。預設讀取本專案 CSV，只列統計，不顯示問答內容或產生檔案。
+
+```sh
+python3 corpus.py
+python3 corpus.py --above 0.8 --deduplicate
+python3 corpus.py --above 0.9 --json
+```
+
+`--above` 是**嚴格大於**，預設為 0.5。統計先計算達標的原始列數，再排除問題或回答為空白的列。`--deduplicate` 另外比對問答兩欄去除首尾空白後的完整文字，保留第一筆符合的原文與分數。
+
+| 正面機率 | 達標筆數 | 排除空白後 | 再排除重複後 |
+| --- | ---: | ---: | ---: |
+| > 0.5 | 197,926 | 197,901 | 197,337 |
+| > 0.8 | 24,027 | 24,026 | 23,956 |
+| > 0.9 | 1,985 | 1,985 | 1,982 |
+
+## 匯出篩選結果
+
+```sh
+python3 corpus.py --above 0.8 --deduplicate --out selected.csv
+python3 corpus.py selected.csv --above 0.8 --json
+```
+
+輸出採 UTF-8，第一列會加上 `question,answer,positive probability` 表頭。可以直接交回工具讀取。指定的輸出檔若存在、欄數錯誤、機率無效或沒有可匯出的資料，工具會停止，保留原檔。匯出時會在同一個目錄建立暫存檔，檔案系統需支援硬連結。請以 CSV 文字資料處理論壇內容，對外分享前自行檢閱。
+
 ## 資料說明
 
-### Gossiping-QA-pos-Dataset-2_0.csv
+`Gossiping-QA-pos-Dataset-2_0.csv` 從原資料集 774,114 筆問答中篩選出預測正面機率大於 50% 的資料。此分數來自模型預測，未經逐筆人工確認。
 
-來自 Gossiping-QA-Dataset-2_0.csv 資料集，從其中 774,114 筆問答配對中做情緒分析，抽取所有預測正面情緒的句子(正面機率>50%)，最終整理出 197926 筆資料。   
-其中 最低正面機率：0.50，最高正面機率：0.94，平均正面機率：0.64。   
-資料格式調整為 csv，包含了三個 columns: `question` ， `answer` 和 `positive probability`    
+**原始 CSV 沒有表頭。** 第一列就是資料。依序為問題、回答、正面機率三欄。用 pandas 讀取時指定 `header=None`。用標準函式庫時直接走訪 `csv.reader`，不可跳過第一列。原檔共有 197,926 筆，最低分 0.500000119、最高分 0.942641377、平均 0.646548446（四捨五入至小數點後兩位為 0.65）。
+
+原始問答欄位含有空格。若要重現上述比對結果，請保留欄位內的空格。以下是原本的格式範例。
 
 ```csv
 20 世 紀 還 有 媲 美 或 超 越 鋼 鍊 的 神 作 嗎,鋼 鍊 神 在 劇 情 從 一 開 始 就 編 排 好 了 不 是 邊 走 邊 想,0.789045512676239
