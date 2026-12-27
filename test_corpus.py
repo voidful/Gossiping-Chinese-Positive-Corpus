@@ -13,6 +13,15 @@ class CorpusTests(unittest.TestCase):
         result = select(source, probability("0.9"))
         self.assertEqual((result["rows"], result["above"], result["kept"]), (2, 1, 1))
 
+    def test_report_only_names_known_columns(self):
+        for header in ["", ",".join(HEADER) + "\n"]:
+            text = header + "question,private-example,0.92\n"
+            report = select(StringIO(text), probability("0.5"))
+            self.assertEqual(report["input_has_header"], bool(header))
+            self.assertEqual(report["columns"], HEADER)
+            self.assertEqual(report["rows"], 1)
+            self.assertNotIn("private-example", str(report))
+
     def test_trim_only_for_comparison(self):
         source = StringIO(" 你好 ,謝謝,0.81\n你好,謝謝,0.9\n,謝謝,0.92\n提問, ,1\n")
         saved = StringIO()
@@ -25,7 +34,9 @@ class CorpusTests(unittest.TestCase):
             source, dest = Path(d) / "測試.csv", Path(d) / "輸出.csv"
             source.write_text('"測試,問題","兩\n行",0.91\n', encoding="utf-8-sig")
             result = process(source, probability("0.5"), output=dest)
-            self.assertEqual(process(dest, probability("0.5")), result)
+            self.assertFalse(result["input_has_header"])
+            self.assertEqual(result["columns"], HEADER)
+            self.assertEqual(process(dest, probability("0.5")), {**result, "input_has_header": True})
             with dest.open(encoding="utf-8", newline="") as f:
                 self.assertEqual(list(csv.reader(f)), [HEADER, ["測試,問題", "兩\n行", "0.91"]])
             with self.assertRaises(FileExistsError):

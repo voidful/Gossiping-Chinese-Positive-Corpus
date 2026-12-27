@@ -1,4 +1,4 @@
-"""統計與篩選問答 CSV。預設只顯示彙總，不印出問答內容。"""
+"""統計與篩選問答 CSV。隨附原始檔沒有表頭，工具匯出的 CSV 有表頭。預設只列欄位和統計，不印出問答。"""
 import argparse
 import csv
 from decimal import Decimal, InvalidOperation
@@ -25,11 +25,13 @@ def select(stream, threshold, deduplicate=False, writer=None):
     rows = above = empty = duplicates = 0
     total = Decimal(0)
     low, high = Decimal(1), Decimal(0)
+    has_header = False
     seen = set()
     reader = csv.reader(stream, strict=True)
     try:
         for index, row in enumerate(reader):
             if index == 0 and row == HEADER:
+                has_header = True
                 continue
             if len(row) != 3:
                 raise ValueError("每筆應有三欄")
@@ -56,7 +58,8 @@ def select(stream, threshold, deduplicate=False, writer=None):
         raise ValueError(f"第 {reader.line_num} 行附近，{exc}") from exc
     if not rows:
         raise ValueError("找不到問答資料")
-    return dict(rows=rows, minimum=float(low), maximum=float(high), mean=float(total / rows),
+    return dict(columns=HEADER.copy(), input_has_header=has_header,
+                rows=rows, minimum=float(low), maximum=float(high), mean=float(total / rows),
                 threshold=float(threshold), above=above, empty=empty, deduplicate=deduplicate,
                 duplicates=duplicates, kept=above - empty - duplicates)
 
@@ -95,6 +98,8 @@ def main():
     if args.json:
         print(json.dumps(report, ensure_ascii=False))
     else:
+        header = "有表頭" if report["input_has_header"] else "沒有表頭，第一列為資料"
+        print(f"輸入 CSV {header}。欄位順序為 {', '.join(report['columns'])}")
         print("全部 {rows:,} 筆，最低 {minimum:.9f}，最高 {maximum:.9f}，平均 {mean:.9f}".format(**report))
         print("嚴格大於 {threshold} 共 {above:,} 筆，排除空白問答 {empty:,} 筆".format(**report))
         if args.deduplicate:
