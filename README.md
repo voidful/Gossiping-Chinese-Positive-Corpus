@@ -3,6 +3,8 @@ PTT 八卦版問答-正面-中文語料
 
 在zake7749的Gossiping-Chinese-Corpus資料上，抽出其中所有正面情緒的對話語料 [https://github.com/zake7749/Gossiping-Chinese-Corpus](https://github.com/zake7749/Gossiping-Chinese-Corpus)
 
+[Corpus reader](corpus.py) · [Reader tests](test_corpus.py)
+
 ## 先確認欄位和筆數
 
 > **隨附的 CSV 沒有表頭，第一列就是原始問答。** 若只需確認格式，請用下列指令，避免直接印出第一列。欄位依序是問題、回答、正面機率。用 `--out` 匯出的新 CSV 才有表頭。
